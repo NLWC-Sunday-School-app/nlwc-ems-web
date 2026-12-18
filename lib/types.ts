@@ -62,7 +62,7 @@ export interface AddDependant {
   givenName: string;
   familyName: string;
   dateOfBirth: string;
-  gender?: Gender;
+  gender: Gender;
   relationship: GuardianRelationship;
 }
 export interface Collector { collectorId: string; fullName: string; relationship: string; phone: string; validDays?: string[] | null }

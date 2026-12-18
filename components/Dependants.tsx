@@ -56,7 +56,7 @@ export function AddDependantForm({ child, onDone, onCancel }: { child?: Dependan
     return { d, m, y };
   });
   const dobLocked = editing && !!child?.dateOfBirth;
-  const [errors, setErrors] = useState<{ dob?: string; confirm?: string }>({});
+  const [errors, setErrors] = useState<{ dob?: string; gender?: string; confirm?: string }>({});
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -65,12 +65,13 @@ export function AddDependantForm({ child, onDone, onCancel }: { child?: Dependan
     const iso = toIsoDate(dob.d, dob.m, dob.y);
     const found: typeof errors = {};
     if (!iso) found.dob = "Enter a real date, or choose one from the calendar.";
+    if (!f.gender) found.gender = "Select male or female.";
     if (!f.confirm) found.confirm = "Please confirm you may register this child.";
     setErrors(found);
     setError(null);
-    if (!iso || found.confirm) return;
+    if (!iso || !f.gender || found.confirm) return;
 
-    const body: AddDependant = { givenName: f.given.trim(), familyName: f.family.trim(), dateOfBirth: iso, gender: f.gender || undefined, relationship: f.relationship };
+    const body: AddDependant = { givenName: f.given.trim(), familyName: f.family.trim(), dateOfBirth: iso, gender: f.gender, relationship: f.relationship };
     setBusy(true);
     try {
       if (child) await api.put(`/dependant/${child.personId}`, body);
@@ -93,7 +94,7 @@ export function AddDependantForm({ child, onDone, onCancel }: { child?: Dependan
         <SelectField label="Your relationship" value={f.relationship} onChange={(e) => setF({ ...f, relationship: e.target.value as GuardianRelationship })}>
           {Object.entries(RELATIONSHIP_LABEL).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
         </SelectField>
-        <SelectField label="Gender" value={f.gender} onChange={(e) => setF({ ...f, gender: e.target.value as Gender })}>
+        <SelectField label="Gender" required error={errors.gender} value={f.gender} onChange={(e) => setF({ ...f, gender: e.target.value as Gender })}>
           <option value="">Select</option>
           <option value="Male">Male</option>
           <option value="Female">Female</option>
@@ -134,6 +135,7 @@ function DependantRow({ child, onRemoved }: { child: Dependant; onRemoved: () =>
               {child.dateOfBirth && <>Born {formatShortDate(child.dateOfBirth)} · age {age}</>}
               {child.gender && <> · {child.gender}</>} · {RELATIONSHIP_LABEL[child.relationship] ?? child.relationship}
             </div>
+            {!child.gender && <div className="xs err">Gender missing: edit {child.givenName}&apos;s details to add it before registering them.</div>}
           </div>
         </div>
         <div className="row">
